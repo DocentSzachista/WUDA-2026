@@ -1,0 +1,69 @@
+# PVC - Persistent Volume Claim
+apiVersion: v1
+kind: PersistentVolumeClaim #declaration of request
+
+metadata:
+    name: polls-postgres-data 
+spec:
+    accessModes:
+        - ReadWriteOnce
+    resources:
+        requests:
+            storage: 1Gi
+
+---
+# Deployment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: polls-postgres
+  labels:
+    app: polls-postgres
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: polls-postgres   # depl managing pods with this label
+  template:
+    metadata:
+      labels:
+        app: polls-postgres
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:17-alpine
+          env:  # env variables passed to a container
+            - name: POSTGRES_DB
+              value: polls
+            - name: POSTGRES_USER
+              value: polls
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: polls-secrets
+                  key: POSTGRES_PASSWORD    # take value from secret key
+          ports:
+            - name: postgres
+              containerPort: 5432
+          volumeMounts:
+            - name: postgres-data
+              mountPath: /var/lib/postgresql/data
+      volumes:
+        - name: postgres-data
+          persistentVolumeClaim:
+            claimName: polls-postgres-data  # connecting PVC to the deployment
+
+
+---
+# Service - database address in the cluster
+apiVersion: v1
+kind: Service # access point to pods in the cluster
+metadata:
+    name: polls-postgres
+spec:
+    selector:
+        app: polls-postgres # selects pods with this label
+    ports:
+      - name: postgres
+        port: 5432
+        targetPort: 5432

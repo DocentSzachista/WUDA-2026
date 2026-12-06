@@ -42,3 +42,33 @@ docker compose exec web python manage.py createsuperuser
 | `POSTGRES_HOST/PORT/DB/USER/PASSWORD` | Połączenie z bazą PostgreSQL |
 | `GUNICORN_WORKERS` | Liczba procesów Gunicorna (domyślnie 2) |
 | `DJANGO_RUN_MIGRATIONS` | `true` – migracje przy starcie kontenera |
+
+## Etap 2 – Helm Chart
+
+Uruchomiliśmy lokalny klaster Kubernetes w Docker Desktop i zarządzaliśmy nim za pomocą `kubectl`. Przygotowaliśmy chart Helm aplikacji w katalogu `helm/polls`, a obraz pobraliśmy z GitHub Container Registry. Zainstalowaliśmy Ingress Controler - Traefik i wdrożyliśmy aplikację na klastrze za pomocą przygotowanego chartu.
+
+Sprawdzenie posiadania wymaganych narzędzi:
+```powershell
+docker version
+kubectl version --client
+helm version
+kubectl get nodes
+```
+
+Instalacja Ingress Controler - Traefik:
+
+```powershell
+helm repo add traefik https://traefik.github.io/charts
+helm repo update
+helm upgrade --install traefik traefik/traefik --namespace traefik --create-namespace
+```
+
+### Wdrożenie
+Wdrożyliśmy Helm chart `helm/polls` na klastrze Kubernetes. Uruchamia on aplikację Django i bazę PostgreSQL. Zmienne środowiskowe skonfigurowaliśmy w `values.yaml`, a trwałość danych bazy zapewnia PVC. Klucz Django i hasło do bazy umieściliśmy w Kubernetes Secret `polls-secrets` w namespace `polls`, ich wartości nie są zapisane w repozytorium. Ruch do aplikacji kieruje Ingress obsługiwany przez Traefik.
+
+```powershell
+helm lint .\helm\polls
+helm upgrade --install polls .\helm\polls --namespace polls
+kubectl get pods,services,pvc,ingress -n polls
+kubectl port-forward -n traefik svc/traefik 8081:80
+```

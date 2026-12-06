@@ -66,9 +66,28 @@ helm upgrade --install traefik traefik/traefik --namespace traefik --create-name
 ### Wdrożenie
 Wdrożyliśmy Helm chart `helm/polls` na klastrze Kubernetes. Uruchamia on aplikację Django i bazę PostgreSQL. Zmienne środowiskowe skonfigurowaliśmy w `values.yaml`, a trwałość danych bazy zapewnia PVC. Klucz Django i hasło do bazy umieściliśmy w Kubernetes Secret `polls-secrets` w namespace `polls`, ich wartości nie są zapisane w repozytorium. Ruch do aplikacji kieruje Ingress obsługiwany przez Traefik.
 
+#### Jednorazowo: przygotowanie namespace i Secretu
+Na nowym klastrze utwórz namespace i Secret. Zastąp przykładowe wartości własnymi; nie zapisuj ich w repozytorium. Tę część pomiń, jeśli namespace i Secret już istnieją.
+
+```powershell
+kubectl create namespace polls
+kubectl create secret generic polls-secrets -n polls --from-literal=DJANGO_SECRET_KEY="WSTAW_WLASNY_KLUCZ" --from-literal=POSTGRES_PASSWORD="WSTAW_WLASNE_HASLO"
+```
+
+#### Sprawdzenie i wdrożenie
+Uruchom `helm lint` po zmianach w charcie. Wdrożenie wykonaj przy pierwszej instalacji lub po zmianach:
+
 ```powershell
 helm lint .\helm\polls
 helm upgrade --install polls .\helm\polls --namespace polls
 kubectl get pods,services,pvc,ingress -n polls
+```
+
+#### Test dostępu
+W osobnym terminalu uruchom przekierowanie i zostaw je aktywne podczas testu:
+
+```powershell
 kubectl port-forward -n traefik svc/traefik 8081:80
 ```
+
+Otwórz http://localhost:8081/polls/.

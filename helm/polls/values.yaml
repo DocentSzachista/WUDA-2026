@@ -5,6 +5,32 @@
 # This will set the replicaset count more information can be found here: https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/
 replicaCount: 1
 
+# env variables
+env:
+  - name: DJANGO_DEBUG
+    value: "false"
+  - name: DJANGO_ALLOWED_HOSTS
+    value: "localhost,127.0.0.1"
+  - name: POSTGRES_HOST
+    value: "polls-postgres"
+  - name: POSTGRES_PORT
+    value: "5432"
+  - name: POSTGRES_DB
+    value: "polls"
+  - name: POSTGRES_USER
+    value: "polls"
+  - name: DJANGO_SECRET_KEY
+    valueFrom:
+      secretKeyRef:
+        name: polls-secrets
+        key: DJANGO_SECRET_KEY
+  - name: POSTGRES_PASSWORD
+    valueFrom:
+      secretKeyRef:
+        name: polls-secrets
+        key: POSTGRES_PASSWORD
+
+
 # This sets the container image more information can be found here: https://kubernetes.io/docs/concepts/containers/images/
 image:
   repository: ghcr.io/mateusznowacki/wuda-2026
